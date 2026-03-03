@@ -1,9 +1,8 @@
 (function initMexcHeaderSync(global) {
-  const EXTENSION_VERSION = "0.3.0";
+  const EXTENSION_VERSION = "0.3.2";
   const BUTTON_ID = "lurii-finance-sync-menu-item";
   const BUTTON_HOST_ID = "lurii-finance-sync-header-host";
   const STYLE_ID = "lurii-finance-sync-style";
-  const HTML_DATA_FROM_ATTR = "data-from";
   const SITE_SOURCE_MAP = [
     {
       hostSuffix: "mexc.com",
@@ -12,7 +11,7 @@
       sourceType: "mexc_earn"
     }
   ];
-  const DEFAULT_WEBHOOK_URL =
+  const SNAPSHOT_WEBHOOK_URL_TEMPLATE =
     "http://127.0.0.1:19274/api/v1/ext/snapshot?source_type={sourceType}&uid={uid}";
 
   function setButtonLabel(button, text) {
@@ -29,12 +28,6 @@
     button.setAttribute("aria-disabled", disabled ? "true" : "false");
     button.classList.toggle("lurii-finance-sync-disabled", Boolean(disabled));
     button.classList.toggle("lurii-finance-sync-error", Boolean(error));
-  }
-
-  async function getSettings() {
-    return chrome.storage.sync.get({
-      webhookUrl: DEFAULT_WEBHOOK_URL
-    });
   }
 
   function resolveSiteConfigFromUrl(urlString) {
@@ -158,19 +151,17 @@
         throw new Error(`${siteConfig.providerLabel} provider is not initialized yet.`);
       }
 
-      const settings = await getSettings();
-      const webhookUrlRaw = String(settings.webhookUrl || "").trim();
-      if (!webhookUrlRaw) {
-        throw new Error("Set webhookUrl in extension options.");
-      }
-
       const providerData = await provider.sync();
       const uid = String(providerData?.account?.digitalId || "").trim();
       if (!uid) {
         throw new Error("Cannot detect MEXC UID (digitalId).");
       }
 
-      const webhookUrl = resolveWebhookUrl(webhookUrlRaw, uid, siteConfig.sourceType);
+      const webhookUrl = resolveWebhookUrl(
+        SNAPSHOT_WEBHOOK_URL_TEMPLATE,
+        uid,
+        siteConfig.sourceType
+      );
       const body = buildUniversalSnapshotBody(providerData, uid, siteConfig.sourceType);
       await postSnapshot(webhookUrl, body);
 
@@ -202,33 +193,20 @@
       }
       #${BUTTON_ID} {
         align-items: center;
-        appearance: button;
+        justify-content: center;
+        gap: 8px;
+        height: 32px;
+        padding: 0 16px;
         background: rgb(20, 99, 255);
         border: 1px solid transparent;
         border-radius: 999px;
-        box-shadow: none;
-        box-sizing: border-box;
         color: rgb(255, 255, 255);
         cursor: pointer;
         display: inline-flex !important;
         font-family: MEXCSans, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Helvetica, sans-serif, "system-ui";
         font-size: 14px;
         font-weight: 400;
-        gap: 8px;
-        height: 32px;
-        justify-content: center;
         line-height: 22px;
-        margin: 0;
-        outline: 0;
-        padding-left: 16px;
-        padding-right: 16px;
-        padding-top: 0;
-        padding-bottom: 0;
-        position: relative;
-        user-select: none;
-        white-space: nowrap;
-        -webkit-appearance: button;
-        -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
       }
       #${BUTTON_ID}.lurii-finance-sync-disabled {
         opacity: 0.65;
@@ -240,55 +218,28 @@
       #${BUTTON_ID} .lurii-finance-sync-icon {
         width: 20px;
         height: 20px;
-        object-fit: contain;
-      }
-      #${BUTTON_ID} .lurii-finance-sync-label {
-        display: inline-block;
       }
     `;
     document.documentElement.append(style);
   }
 
-  function forceWebHeaderMode() {
-    const html = document.documentElement;
-    if (!html) {
-      return;
-    }
-    if (html.getAttribute(HTML_DATA_FROM_ATTR) === "app") {
-      html.removeAttribute(HTML_DATA_FROM_ATTR);
-    }
-  }
-
   function findHeaderLogoContainer() {
-    const remoteHeaderRoot = document.querySelector("#remote-header-content-id");
-    const scope = remoteHeaderRoot || document;
-    const leftWrapper =
-      scope.querySelector("#globalNav div[class*='_leftWrapper_']") ||
-      scope.querySelector("#globalNav > div:first-child");
-    if (!leftWrapper) {
-      return null;
-    }
-
-    const logoAnchor =
-      leftWrapper.querySelector("a[class*='_logoContainer_']") ||
-      leftWrapper.querySelector("a[href='https://www.mexc.com/']");
-    if (!logoAnchor) {
-      return null;
-    }
-
-    return { leftWrapper, logoAnchor };
+    return (
+      document.querySelector("#globalNav a[href='https://www.mexc.com/']") ||
+      document.querySelector("#remote-header-content-id a[href='https://www.mexc.com/']") ||
+      document.querySelector("a[href='https://www.mexc.com/']")
+    );
   }
 
   function mountButtonInHeader(button) {
-    const location = findHeaderLogoContainer();
-    if (!location) {
+    const logoAnchor = findHeaderLogoContainer();
+    if (!logoAnchor || !logoAnchor.parentElement) {
       return false;
     }
-    const { leftWrapper, logoAnchor } = location;
     const host = document.createElement("div");
     host.id = BUTTON_HOST_ID;
     host.append(button);
-    leftWrapper.insertBefore(host, logoAnchor.nextSibling);
+    logoAnchor.parentElement.insertBefore(host, logoAnchor.nextSibling);
     return true;
   }
 
@@ -336,22 +287,15 @@
       return;
     }
 
-    forceWebHeaderMode();
     ensureStyle();
     mountButton();
 
     const observer = new MutationObserver(() => {
-      forceWebHeaderMode();
       if (!document.getElementById(BUTTON_ID)) {
         mountButton();
       }
     });
-    observer.observe(document.documentElement, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: [HTML_DATA_FROM_ATTR]
-    });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
   }
 
   if (document.readyState === "loading") {

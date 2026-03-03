@@ -1,13 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Lurii Finance Chrome Extension",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Sync balances from supported finance providers (MEXC first).",
-  "permissions": ["storage"],
   "host_permissions": [
     "https://www.mexc.com/*",
-    "http://*/*",
-    "https://*/*"
+    "http://127.0.0.1:19274/*"
   ],
   "action": {
     "default_title": "Lurii Sync",
@@ -22,7 +20,6 @@
     "48": "assets/lurii-finance-icon-48.png",
     "128": "assets/lurii-finance-icon-128.png"
   },
-  "options_page": "src/options/options.html",
   "content_scripts": [
     {
       "matches": ["https://www.mexc.com/*"],
