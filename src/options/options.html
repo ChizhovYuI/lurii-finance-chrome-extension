@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lurii Sync Options</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Lurii Finance Extension Options</h1>
+      <p>MEXC sync is mapped by <code>source_type</code> and live <code>uid (digitalId)</code>.</p>
+
+      <label for="webhookUrl">webhookUrl (POST universal snapshot body)</label>
+      <input
+        id="webhookUrl"
+        type="url"
+        placeholder="http://127.0.0.1:19274/api/v1/ext/snapshot?source_type={sourceType}&uid={uid}"
+      />
+      <p class="hint">
+        URL supports placeholders: <code>{sourceType}</code>, <code>{uid}</code>, and
+        <code>{digitalId}</code>.
+      </p>
+
+      <button id="saveBtn">Save</button>
+      <p id="status"></p>
+    </main>
+
+    <script src="options.js"></script>
+  </body>
+</html>
