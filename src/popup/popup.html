@@ -3,32 +3,16 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Lurii Sync</title>
+    <title>Lurii Finance</title>
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
     <main>
-      <h1>Lurii Finance Sync</h1>
-      <p class="hint">source_type is resolved from current site + uid.</p>
-
-      <div class="meta"><strong>Provider:</strong> <span id="providerLabel">MEXC</span></div>
-      <div class="meta"><strong>Source Type:</strong> <span id="sourceType">mexc_earn</span></div>
-      <div class="meta"><strong>UID:</strong> <span id="uid">-</span></div>
-
-      <button id="syncBtn">Sync Now</button>
-      <p id="status" class="status">Idle.</p>
-
-      <section>
-        <h2>Latest Result</h2>
-        <ul>
-          <li><strong>Positions:</strong> <span id="positionCount">-</span></li>
-          <li><strong>Total Qty:</strong> <span id="totalQty">-</span></li>
-          <li><strong>Total USD:</strong> <span id="totalUsd">-</span></li>
-          <li><strong>Quoted APR:</strong> <span id="quotedApr">-</span></li>
-          <li><strong>Yesterday Profit:</strong> <span id="yesterdayProfit">-</span></li>
-          <li><strong>Realized APY:</strong> <span id="realizedApy">-</span></li>
-        </ul>
-      </section>
+      <h1 id="title">Lurii Finance Chrome Extension</h1>
+      <p class="version">Version <span id="version">-</span></p>
+      <p id="description" class="description">
+        Sync balances from supported finance providers (MEXC first).
+      </p>
     </main>
 
     <script src="popup.js"></script>
