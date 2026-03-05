@@ -1,5 +1,5 @@
 (function initMexcHeaderSync(global) {
-  const EXTENSION_VERSION = "0.3.2";
+  const EXTENSION_VERSION = "0.4.0";
   const BUTTON_ID = "lurii-finance-sync-menu-item";
   const BUTTON_HOST_ID = "lurii-finance-sync-header-host";
   const STYLE_ID = "lurii-finance-sync-style";

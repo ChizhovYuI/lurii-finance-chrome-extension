@@ -1,31 +1,32 @@
 # lurii-finance-chrome-extension
 
-Chrome extension MVP for syncing MEXC Earn balances to Lurii backend.
+Chrome extension for syncing balances from supported providers to Lurii Finance backend.
 
 ## Current behavior
 
-- No source list pull from backend.
-- `source_type` is resolved from current site hostname.
+- `source_type` is resolved from the current site hostname.
 - Source identity is sent via local daemon URL query params:
   - `source_type=<resolved from site>`
-  - `uid=<MEXC digitalId>`
-- `uid` is read live from MEXC `POST /ucenter/api/user_info` (`response.data.digitalId`).
-- Adds a `Sync Lurii Finance` button directly into MEXC header.
-- Sync target is hardcoded to local lurii-pfm endpoint:
+  - `uid=<account identifier>`
+- Adds a **Sync Lurii** button directly into the site header.
+- Sync target is the local lurii-pfm endpoint:
   - `http://127.0.0.1:19274/api/v1/ext/snapshot?source_type={sourceType}&uid={uid}`
 
 Current mapping:
 
-- `*.mexc.com` -> `source_type=mexc_earn`
+| Site | source_type | uid |
+|------|-------------|-----|
+| `*.mexc.com` | `mexc_earn` | MEXC digitalId |
+| `*.emcd.io` | `emcd` | EMCD account email |
 
 ## Universal body
 
 Extension posts `schemaVersion = lurii.extension.snapshot.v1` with:
 
 - `source.type = <resolved source_type>`
-- `source.uid = <digitalId>`
+- `source.uid = <account identifier>`
 - `snapshot.summary` and `snapshot.assets`
-- raw provider payloads for debugging.
+- Raw provider payloads for debugging.
 
 ## Install (unpacked)
 
@@ -36,11 +37,19 @@ Extension posts `schemaVersion = lurii.extension.snapshot.v1` with:
 
 ## Usage
 
+### MEXC Earn
+
 1. Log in to MEXC.
 2. Open any `https://www.mexc.com/*` page (header must be visible).
-3. Click **Sync Lurii Finance** in header.
+3. Click **Sync Lurii** in header.
+
+### EMCD Coinhold
+
+1. Log in to EMCD.
+2. Open `https://emcd.io/wallets/` (sidebar header must be visible).
+3. Click **Sync Lurii** in the sidebar header.
 
 ## Notes
 
-- Requires active logged-in MEXC session.
-- If MEXC web auth/cookie model changes, sync can break.
+- Requires an active logged-in session on each site.
+- If a site changes its web auth/cookie model, sync can break.
