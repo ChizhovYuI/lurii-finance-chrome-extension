@@ -1,6 +1,7 @@
 (function registerEmcdProvider(global) {
   const DEPOSITS_URL =
     "https://endpoint.emcd.io/deposit-staking/deposit/active";
+  const RATES_URL = "https://rate.emcd.io/statsv2?emcd=1";
 
   /**
    * Read the JWT access token from the auth__access_token cookie.
@@ -41,15 +42,36 @@
     return response.data;
   }
 
-  function normalizeDeposit(deposit) {
+  const STABLECOIN_USD = { usdt: 1, usdc: 1 };
+
+  /**
+   * Fetch USD rates from EMCD's own price API.
+   * Returns a map: lowercase coin -> usd_rate number.
+   */
+  async function fetchRates() {
+    const rates = { ...STABLECOIN_USD };
+    const payload = await fetchJson(RATES_URL, null);
+    const data = payload?.data;
+    if (data && typeof data === "object") {
+      for (const [coin, info] of Object.entries(data)) {
+        if (info?.usd_rate) {
+          rates[coin.toLowerCase()] = Number(info.usd_rate);
+        }
+      }
+    }
+    return rates;
+  }
+
+  function normalizeDeposit(deposit, rates) {
     const coin = (deposit.setting?.coin || "").toUpperCase();
     const balance = global.LuriiNumber.toNumber(deposit.balance);
     const percent = global.LuriiNumber.toNumber(deposit.setting?.percent);
+    const usdRate = rates[coin.toLowerCase()] || 0;
 
     return {
       asset: coin,
       quantity: balance,
-      usdValue: 0,
+      usdValue: balance * usdRate,
       quotedAprPercent: percent,
       yesterdayProfitQuantity: 0,
       raw: deposit
@@ -57,24 +79,7 @@
   }
 
   function summarize(positions) {
-    const totalQuantity = positions.reduce((acc, p) => acc + p.quantity, 0);
-    const totalUsdValue = positions.reduce((acc, p) => acc + p.usdValue, 0);
-
-    const weightedAprPercent =
-      totalQuantity > 0
-        ? positions.reduce((acc, p) => acc + p.quotedAprPercent * p.quantity, 0) /
-          totalQuantity
-        : 0;
-
-    return {
-      positionCount: positions.length,
-      totalQuantity,
-      totalUsdValue,
-      weightedAprPercent,
-      totalYesterdayProfit: 0,
-      realizedDailyRate: 0,
-      realizedApyPercent: 0
-    };
+    return { positionCount: positions.length };
   }
 
   async function syncEmcdCoinhold() {
@@ -91,7 +96,11 @@
       throw new Error("Cannot extract email from EMCD session token.");
     }
 
-    const depositsPayload = await fetchJson(DEPOSITS_URL, accessToken);
+    const [depositsPayload, rates] = await Promise.all([
+      fetchJson(DEPOSITS_URL, accessToken),
+      fetchRates()
+    ]);
+
     const deposits = depositsPayload?.deposits;
     if (!Array.isArray(deposits)) {
       throw new Error("Unexpected response: deposits is not an array.");
@@ -99,7 +108,7 @@
 
     const positions = deposits
       .filter((d) => d.status === "open" && global.LuriiNumber.toNumber(d.balance) > 0)
-      .map(normalizeDeposit);
+      .map((d) => normalizeDeposit(d, rates));
 
     return {
       provider: "emcd",

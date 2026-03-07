@@ -185,6 +185,9 @@
     const style = document.createElement("style");
     style.id = STYLE_ID;
     style.textContent = `
+      header.header + #${BUTTON_HOST_ID} {
+        padding-top: 72px;
+      }
       #${BUTTON_HOST_ID} {
         display: flex;
         align-items: center;
@@ -198,7 +201,7 @@
         gap: 6px;
         height: 28px;
         padding: 0 12px;
-        background: rgb(20, 99, 255);
+        background: var(--brand);
         border: 1px solid transparent;
         border-radius: 999px;
         color: rgb(255, 255, 255);
@@ -209,6 +212,9 @@
         font-weight: 500;
         line-height: 20px;
         white-space: nowrap;
+        width: 100%;
+        margin: 0 16px 16px;
+        max-width: 240px;
       }
       #${BUTTON_ID}.lurii-finance-sync-disabled {
         opacity: 0.65;
@@ -225,19 +231,15 @@
     document.documentElement.append(style);
   }
 
-  function findHeaderContainer() {
-    return document.querySelector("header.base-sidebar__header .base-sidebar__header-left");
-  }
-
   function mountButtonInHeader(button) {
-    const container = findHeaderContainer();
-    if (!container) {
+    const header = document.querySelector("header");
+    if (!header || !header.parentElement) {
       return false;
     }
     const host = document.createElement("div");
     host.id = BUTTON_HOST_ID;
     host.append(button);
-    container.append(host);
+    header.parentElement.insertBefore(host, header.nextSibling);
     return true;
   }
 
